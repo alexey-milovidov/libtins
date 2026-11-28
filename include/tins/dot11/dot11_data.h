@@ -72,8 +72,10 @@ public:
      * 
      * \param buffer The buffer from which this PDU will be constructed.
      * \param total_sz The total size of the buffer.
+     * \param padded_header Whether the header is padded to a multiple of
+     * 4 bytes, as the radiotap flag RadioTap::PADDING indicates.
      */
-    Dot11Data(const uint8_t* buffer, uint32_t total_sz);
+    Dot11Data(const uint8_t* buffer, uint32_t total_sz, bool padded_header = false);
     
     /**
      * \brief Getter for the second address.
@@ -226,6 +228,20 @@ public:
     uint32_t header_size() const;
 
     /**
+     * \brief Getter for the size of the padding between the header and
+     * the data.
+     *
+     * The capturing driver pads the header of a data frame to a multiple
+     * of 4 bytes when the radiotap flag RadioTap::PADDING is set. The
+     * padding is part of the size returned by header_size().
+     *
+     * \return The size of the padding in bytes.
+     */
+    uint32_t header_padding() const {
+        return header_padding_;
+    }
+
+    /**
      * \brief Getter for the PDU's type.
      * \sa PDU::pdu_type
      */
@@ -263,9 +279,18 @@ protected:
 
     uint32_t init(const uint8_t* buffer, uint32_t total_sz);
     void write_ext_header(Memory::OutputMemoryStream& stream);
+
+    // The size of the header up to the fields of the derived class,
+    // without the padding.
+    uint32_t data_header_size() const;
+    // Skips the padding that follows a header of the given size, when the
+    // header is padded, and adds the PDU that the rest of the stream carries.
+    void read_data(Memory::InputMemoryStream& stream, uint32_t unpadded_header_size,
+                   bool padded_header);
 private:
     dot11_extended_header ext_header_;
     address_type addr4_;
+    uint8_t header_padding_;
 };
 
 class TINS_API Dot11QoSData : public Dot11Data {
@@ -300,8 +325,10 @@ public:
      * 
      * \param buffer The buffer from which this PDU will be constructed.
      * \param total_sz The total size of the buffer.
+     * \param padded_header Whether the header is padded to a multiple of
+     * 4 bytes, as the radiotap flag RadioTap::PADDING indicates.
      */
-    Dot11QoSData(const uint8_t* buffer, uint32_t total_sz);
+    Dot11QoSData(const uint8_t* buffer, uint32_t total_sz, bool padded_header = false);
     
     /**
      * \brief Getter for the QOS Control field.

@@ -661,6 +661,22 @@ public:
      * \return The allocated Dot11 PDU.
      */
     static Dot11* from_bytes(const uint8_t* buffer, uint32_t total_sz);
+
+    /**
+     * \brief Allocates an Dot11 PDU from a buffer.
+     *
+     * The same as the overload above, but for a frame which might have
+     * padding between the 802.11 header and the data it carries: the
+     * capturing driver pads the header of a data frame to a multiple of
+     * 4 bytes when the radiotap flag RadioTap::PADDING is set.
+     *
+     * \param buffer The buffer from which to take the PDU data.
+     * \param total_sz The total size of the buffer.
+     * \param padded_header Whether the header is padded to a multiple
+     * of 4 bytes.
+     * \return The allocated Dot11 PDU.
+     */
+    static Dot11* from_bytes(const uint8_t* buffer, uint32_t total_sz, bool padded_header);
 protected:
     virtual void write_ext_header(Memory::OutputMemoryStream& stream);
     virtual void write_fixed_parameters(Memory::OutputMemoryStream& stream);

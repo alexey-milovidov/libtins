@@ -224,6 +224,10 @@ void Dot11::write_serialization(uint8_t* buffer, uint32_t total_sz) {
 }
 
 Dot11* Dot11::from_bytes(const uint8_t* buffer, uint32_t total_sz) {
+    return from_bytes(buffer, total_sz, false);
+}
+
+Dot11* Dot11::from_bytes(const uint8_t* buffer, uint32_t total_sz, bool padded_header) {
     // We only need the control field, the length of the PDU will depend on the flags set.
     
     // This should be sizeof(dot11_header::control), but gcc 4.2 complains
@@ -259,10 +263,10 @@ Dot11* Dot11::from_bytes(const uint8_t* buffer, uint32_t total_sz) {
     }
     else if (hdr->control.type == DATA) {
         if (hdr->control.subtype <= 4) {
-            return new Dot11Data(buffer, total_sz);
+            return new Dot11Data(buffer, total_sz, padded_header);
         }
         else {
-            return new Dot11QoSData(buffer, total_sz);
+            return new Dot11QoSData(buffer, total_sz, padded_header);
         }
     }
     else if (hdr->control.type == CONTROL) {

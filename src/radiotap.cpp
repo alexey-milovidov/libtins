@@ -96,9 +96,12 @@ RadioTap::RadioTap(const uint8_t* buffer, uint32_t total_sz) {
     input.skip(radiotap_size);
 
     total_sz = input.size();
+    // Whether the 802.11 header is padded to a multiple of 4 bytes
+    bool padded_header = false;
     RadioTapParser parser(options_payload_);
     if (parser.skip_to_field(FLAGS)) {
         const uint8_t flags_value = *parser.current_option_ptr();
+        padded_header = (flags_value & PADDING) != 0;
         if ((flags_value & FCS) != 0) {
             if (TINS_UNLIKELY(total_sz < sizeof(uint32_t))) {
                 throw malformed_packet();
@@ -111,7 +114,7 @@ RadioTap::RadioTap(const uint8_t* buffer, uint32_t total_sz) {
     }
 
     if (TINS_LIKELY(total_sz)) {
-        inner_pdu(Dot11::from_bytes(input.pointer(), total_sz));
+        inner_pdu(Dot11::from_bytes(input.pointer(), total_sz, padded_header));
     }
 }
 
