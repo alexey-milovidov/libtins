@@ -33,6 +33,7 @@
 #include <tins/constants.h>
 #include <tins/config.h>
 #include <tins/pdu.h>
+#include <tins/macros.h>
 
 /**
  * \cond
@@ -40,6 +41,36 @@
 
 namespace Tins {
 namespace Internals {
+
+/**
+ * The maximum number of PDUs that are constructed from a buffer one inside
+ * the constructor of another. A PDU that names the protocol it carries (a
+ * 802.1Q tag, an MPLS label, an IP header that carries IP, and so on)
+ * constructs the PDU it carries in its own constructor, so the depth of the
+ * recursion is chosen by the contents of the packet. The data that is nested
+ * deeper than this is kept as a RawPDU.
+ */
+const uint32_t MAX_NESTED_PDUS = 64;
+
+/**
+ * Counts the PDUs that are being constructed one inside another in the
+ * current thread. Every function that constructs a PDU which can in turn
+ * carry a PDU of the same kind holds one for the duration of the construction.
+ */
+class TINS_API NestedPDUGuard {
+public:
+    NestedPDUGuard();
+    ~NestedPDUGuard();
+
+    /**
+     * Indicates whether the PDU about to be constructed is nested deeper
+     * than MAX_NESTED_PDUS.
+     */
+    bool exceeded() const;
+private:
+    NestedPDUGuard(const NestedPDUGuard&);
+    NestedPDUGuard& operator=(const NestedPDUGuard&);
+};
 
 PDU* pdu_from_flag(Constants::Ethernet::e flag, const uint8_t* buffer,
                    uint32_t size, bool rawpdu_on_no_match = true);

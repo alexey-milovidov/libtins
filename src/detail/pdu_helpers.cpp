@@ -56,10 +56,32 @@
 namespace Tins {
 namespace Internals {
 
+namespace {
+
+thread_local uint32_t nested_pdus = 0;
+
+} // anonymous namespace
+
+NestedPDUGuard::NestedPDUGuard() {
+    ++nested_pdus;
+}
+
+NestedPDUGuard::~NestedPDUGuard() {
+    --nested_pdus;
+}
+
+bool NestedPDUGuard::exceeded() const {
+    return nested_pdus > MAX_NESTED_PDUS;
+}
+
 Tins::PDU* pdu_from_flag(Constants::Ethernet::e flag,
                          const uint8_t* buffer,
                          uint32_t size,
                          bool rawpdu_on_no_match) {
+    const NestedPDUGuard guard;
+    if (guard.exceeded()) {
+        return new RawPDU(buffer, size);
+    }
     switch (flag) {
         case Tins::Constants::Ethernet::IP:
             return new IP(buffer, size);
@@ -97,6 +119,10 @@ Tins::PDU* pdu_from_flag(Constants::IP::e flag,
                          const uint8_t* buffer,
                          uint32_t size,
                          bool rawpdu_on_no_match) {
+    const NestedPDUGuard guard;
+    if (guard.exceeded()) {
+        return new RawPDU(buffer, size);
+    }
     switch (flag) {
         case Constants::IP::PROTO_IPIP:
             return new Tins::IP(buffer, size);
@@ -128,6 +154,10 @@ PDU* pdu_from_dlt_flag(int flag,
                        const uint8_t* buffer,
                        uint32_t size,
                        bool rawpdu_on_no_match) {
+    const NestedPDUGuard guard;
+    if (guard.exceeded()) {
+        return new RawPDU(buffer, size);
+    }
     switch (flag) {
         case DLT_EN10MB:
             return new EthernetII(buffer, size);
@@ -156,6 +186,10 @@ PDU* pdu_from_dlt_flag(int flag,
 #endif // TINS_HAVE_PCAP
 
 Tins::PDU* pdu_from_flag(PDU::PDUType type, const uint8_t* buffer, uint32_t size) {
+    const NestedPDUGuard guard;
+    if (guard.exceeded()) {
+        return new RawPDU(buffer, size);
+    }
     switch(type) {
         case Tins::PDU::ETHERNET_II:
             return new Tins::EthernetII(buffer, size);

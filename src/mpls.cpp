@@ -33,6 +33,7 @@
 #include <tins/rawpdu.h>
 #include <tins/memory_helpers.h>
 #include <tins/icmp_extension.h>
+#include <tins/detail/pdu_helpers.h>
 
 using Tins::Memory::InputMemoryStream;
 using Tins::Memory::OutputMemoryStream;
@@ -52,8 +53,13 @@ MPLS::MPLS(const uint8_t* buffer, uint32_t total_sz) {
     InputMemoryStream stream(buffer, total_sz);
     stream.read(header_);
     if (stream) {
+        // Every label of the stack is constructed by the previous one
+        const Internals::NestedPDUGuard guard;
+        if (guard.exceeded()) {
+            inner_pdu(new Tins::RawPDU(stream.pointer(), stream.size()));
+        }
         // If this is the last MPLS, then construct an IP
-        if (bottom_of_stack()) {
+        else if (bottom_of_stack()) {
             uint8_t version = (*stream.pointer() >> 4) & 0x0f;
             if (version == 4) {
                 inner_pdu(new Tins::IP(stream.pointer(), stream.size()));

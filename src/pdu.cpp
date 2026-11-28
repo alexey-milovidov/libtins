@@ -63,7 +63,16 @@ PDU& PDU::operator=(const PDU& other) {
 }
 
 PDU::~PDU() {
-    delete inner_pdu_;
+    // Destroy the chain of inner PDUs in a loop: deleting the inner PDU as is
+    // would recurse once per layer, so a long enough chain would exhaust the stack.
+    PDU* next = inner_pdu_;
+    inner_pdu_ = 0;
+    while (next) {
+        PDU* current = next;
+        next = current->inner_pdu_;
+        current->inner_pdu_ = 0;
+        delete current;
+    }
 }
 
 void PDU::copy_inner_pdu(const PDU& pdu) {
