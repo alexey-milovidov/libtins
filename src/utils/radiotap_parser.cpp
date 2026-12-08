@@ -235,7 +235,9 @@ bool RadioTapParser::has_fields() const {
 
 bool RadioTapParser::has_field(RadioTap::PresentFlags flag) const {
     const uint8_t* ptr = start_;
-    while (ptr + sizeof(uint32_t) < end_) {
+    // The pointers are null when the parser was constructed over an empty buffer, so compare
+    // the remaining size instead of advancing the pointer first.
+    while (static_cast<size_t>(end_ - ptr) > sizeof(uint32_t)) {
         const RadioTapFlags* flags = (const RadioTapFlags*)ptr;
         if (is_field_set(flag, flags)) {
             return true;
