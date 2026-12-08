@@ -29,6 +29,7 @@
 
 #include <utility>
 #include <cstdio>
+#include <cstring>
 #include <tins/dns.h>
 #include <tins/ip_address.h>
 #include <tins/ipv6_address.h>
@@ -341,7 +342,13 @@ uint32_t DNS::compose_name(const uint8_t* ptr, char* out_ptr) const {
     const uint8_t* end_ptr = 0;
     char* current_out_ptr = out_ptr;
     uint8_t pointer_counter = 0;
-    while (*ptr) {
+    for (;;) {
+        if (TINS_UNLIKELY(ptr >= end)) {
+            throw malformed_packet();
+        }
+        if (*ptr == 0) {
+            break;
+        }
         if (pointer_counter++ > 30){
             throw dns_decompression_pointer_loops();
         }
@@ -695,14 +702,23 @@ PDU::serialization_type DNS::soa_record::serialize() const {
     return output;
 }
 
+// Reads a string that is terminated by a zero byte. The terminator has to be inside the
+// stream: the record data comes from a packet and is not null terminated by itself.
+static string read_terminated_string(InputMemoryStream& stream) {
+    const uint8_t* start = stream.pointer();
+    const void* terminator = stream.size() > 0 ? std::memchr(start, 0, stream.size()) : 0;
+    if (!terminator) {
+        throw malformed_packet();
+    }
+    const size_t length = static_cast<const uint8_t*>(terminator) - start;
+    stream.skip(length + 1);
+    return string(start, start + length);
+}
+
 void DNS::soa_record::init(const uint8_t* buffer, uint32_t total_sz) {
     InputMemoryStream stream(buffer, total_sz);
-    string domain = (const char*)stream.pointer();
-    mname_ = DNS::decode_domain_name(domain);
-    stream.skip(domain.size() + 1);
-    domain = (const char*)stream.pointer();
-    stream.skip(domain.size() + 1);
-    rname_ = DNS::decode_domain_name(domain);
+    mname_ = DNS::decode_domain_name(read_terminated_string(stream));
+    rname_ = DNS::decode_domain_name(read_terminated_string(stream));
     serial_ = stream.read_be<uint32_t>();
     refresh_ = stream.read_be<uint32_t>();
     retry_ = stream.read_be<uint32_t>();

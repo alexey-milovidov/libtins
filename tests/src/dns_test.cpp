@@ -660,4 +660,50 @@ TEST_F(DNSTest, BadPacketLength) {
     EXPECT_EQ(packet.additional().size(), 4U);
 }
 
+TEST_F(DNSTest, NameNotTerminatedAtTheEndOfThePacket) {
+    // The name of the record in the additional section has no terminating zero byte: the
+    // packet ends right after the label. Composing the name used to read one byte past
+    // the end of the records (seen by AddressSanitizer).
+    const uint8_t raw[] = {
+        0x11, 0x09,                      // ID
+        0x00, 0x00,                      // flags
+        0x00, 0x01,                      // QDCOUNT
+        0x00, 0x00,                      // ANCOUNT
+        0x00, 0x00,                      // NSCOUNT
+        0x00, 0x01,                      // ARCOUNT
+        0x00, 0x00, 0x01, 0x00, 0x01,    // query: the root name, type A, class IN
+        0x04, 'a', 'b', 'c', 'd'         // record: one label, then the packet ends
+    };
+    const DNS dns(raw, sizeof(raw));
+    EXPECT_THROW(dns.additional(), malformed_packet);
+}
 
+TEST_F(DNSTest, SOARecordFromBufferNotTerminated) {
+    // The domain names of the record have no terminating zero byte. Reading them used to
+    // run strlen past the end of the buffer (seen by AddressSanitizer). The buffers are
+    // exact-size heap copies, so that a read past the end is detected.
+    const uint8_t no_terminator[] = { 3, 'a', 'b', 'c', 3, 'd', 'e', 'f' };
+    const std::vector<uint8_t> data1(no_terminator, no_terminator + sizeof(no_terminator));
+    EXPECT_THROW(
+        DNS::soa_record(&data1[0], static_cast<uint32_t>(data1.size())),
+        malformed_packet
+    );
+
+    const uint8_t second_not_terminated[] = { 3, 'a', 'b', 'c', 0, 3, 'd', 'e', 'f' };
+    const std::vector<uint8_t> data2(
+        second_not_terminated,
+        second_not_terminated + sizeof(second_not_terminated)
+    );
+    EXPECT_THROW(
+        DNS::soa_record(&data2[0], static_cast<uint32_t>(data2.size())),
+        malformed_packet
+    );
+
+    // Both names are terminated, the fixed-size fields are missing.
+    const uint8_t no_fields[] = { 3, 'a', 'b', 'c', 0, 3, 'd', 'e', 'f', 0, 0, 0 };
+    const std::vector<uint8_t> data3(no_fields, no_fields + sizeof(no_fields));
+    EXPECT_THROW(
+        DNS::soa_record(&data3[0], static_cast<uint32_t>(data3.size())),
+        malformed_packet
+    );
+}
