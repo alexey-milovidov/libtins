@@ -420,3 +420,30 @@ TEST_F(IPv6Test, FragmentExtensionHeader) {
     EXPECT_TRUE(header.more_fragments);
     EXPECT_EQ(42UL, header.identification);
 }
+
+TEST_F(IPv6Test, FragmentHeaderWithNonZeroReservedByte) {
+    // The second byte of the Fragment header is reserved and is not a length: the header
+    // always takes 8 bytes (RFC 8200, section 4.5), whatever the sender put there.
+    const uint8_t buffer[] = {
+        0x60, 0, 0, 0, 0, 20, 44, 64,                                  // payload: 20 bytes, next header: Fragment
+        0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,    // 2001:db8::1
+        0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2,    // 2001:db8::2
+        17, 1, 0, 0, 0, 0, 0, 42,                                      // Fragment: next header UDP, reserved 1, offset 0, id 42
+        0x30, 0x39, 0, 53, 0, 12, 0, 0,                                // UDP: 12345 -> 53, length 12
+        'p', 'i', 'n', 'g'
+    };
+    const IPv6 ipv6(buffer, sizeof(buffer));
+    ASSERT_EQ(1UL, ipv6.headers().size());
+    EXPECT_EQ(IPv6::FRAGMENT, ipv6.headers().front().option());
+    EXPECT_EQ(6UL, ipv6.headers().front().data_size());
+    const IPv6::fragment_header header =
+        IPv6::fragment_header::from_extension_header(ipv6.headers().front());
+    EXPECT_EQ(0, header.fragment_offset);
+    EXPECT_FALSE(header.more_fragments);
+    EXPECT_EQ(42UL, header.identification);
+
+    const UDP* udp = ipv6.find_pdu<UDP>();
+    ASSERT_TRUE(udp != NULL);
+    EXPECT_EQ(12345, udp->sport());
+    EXPECT_EQ(53, udp->dport());
+}

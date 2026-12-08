@@ -147,9 +147,11 @@ IPv6::IPv6(const uint8_t* buffer, uint32_t total_sz) {
             // The Authentication Header length is in 4-byte units, minus 2 (RFC 4302).
             // Every other ext header is at least 8 bytes long and its length is in
             // 8-byte units, not including the first 8 bytes.
+            // The Fragment header has a fixed size of 8 bytes: its second byte is reserved
+            // and ignored on reception (RFC 8200, section 4.5).
             const uint32_t ext_size = current_header == AUTHENTICATION
                 ? (length_field + 2) * 4
-                : (length_field + 1) * 8;
+                : (current_header == FRAGMENT ? 8 : (length_field + 1) * 8);
             const uint32_t payload_size = ext_size - sizeof(uint8_t) * 2;
             if (!stream.can_read(payload_size)) {
                 // The header was cut by the snapshot length of a capture: what it points
