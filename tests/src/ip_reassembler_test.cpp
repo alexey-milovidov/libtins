@@ -115,3 +115,21 @@ TEST_F(IPv4ReassemblerTest, PacketHasMFAndDF) {
     EXPECT_EQ(IPv4Reassembler::FRAGMENTED, reassembler.process(packet1));
     EXPECT_EQ(IPv4Reassembler::REASSEMBLED, reassembler.process(packet2));
 }
+
+TEST_F(IPv4ReassemblerTest, FragmentWithoutPayload) {
+    // The total length of the IP header covers the header alone, and the frame has trailing
+    // bytes after it: the fragment carries no data. Keeping it used to take the address of
+    // the first element of an empty vector, which aborts with a hardened standard library.
+    const uint8_t raw_packet[] = {
+        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0x08, 0x00,
+        0x45, 0x00, 0x00, 0x14, 0x2c, 0x40, 0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x3c, 0x00,
+        0x00, 0x10, 0x12, 0x34
+    };
+    EthernetII packet(raw_packet, sizeof(raw_packet));
+    EXPECT_TRUE(packet.rfind_pdu<IP>().is_fragmented());
+    IPv4Reassembler reassembler;
+    EXPECT_EQ(IPv4Reassembler::FRAGMENTED, reassembler.process(packet));
+}

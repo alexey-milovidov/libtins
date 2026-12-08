@@ -19,3 +19,10 @@ TEST_F(RawPDUTest, ConstructFromPayloadType) {
     payload.push_back(0x03);
     EXPECT_NE(payload, raw.payload());
 }
+
+TEST_F(RawPDUTest, SerializeEmptyPayload) {
+    const uint8_t byte = 0;
+    RawPDU raw(&byte, 0);
+    EXPECT_EQ(0U, raw.size());
+    EXPECT_TRUE(raw.serialize().empty());
+}
