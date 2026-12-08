@@ -32,6 +32,7 @@
 #if !defined(TINS_RADIOTAP_H) && defined(TINS_HAVE_DOT11)
 #define TINS_RADIOTAP_H
 
+#include <tins/cxxstd.h>
 #include <tins/macros.h>
 #include <tins/pdu.h>
 #include <tins/endianness.h>
@@ -82,7 +83,12 @@ public:
      * 
      * \sa RadioTap::present()
      */
-    enum PresentFlags {
+    enum PresentFlags
+    #if TINS_IS_CXX11
+        // The flags are read from the packet, so every 32-bit value has to be representable.
+        : uint32_t
+    #endif // TINS_IS_CXX11
+    {
         TSFT                = 1 << 0,
         TSTF                = 1 << 0, ///< Deprecated (typo), use TSFT
         FLAGS               = 1 << 1,

@@ -49,7 +49,12 @@ public:
     /**
      * The tag types enum.
      */
-    enum TagTypes {
+    enum TagTypes
+    #if TINS_IS_CXX11
+        // The tag type is read from the packet, so every 16-bit value has to be representable.
+        : uint16_t
+    #endif // TINS_IS_CXX11
+    {
         END_OF_LIST = 0,
         SERVICE_NAME = 0x101,
         #if TINS_IS_LITTLE_ENDIAN

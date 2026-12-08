@@ -707,3 +707,20 @@ TEST_F(DNSTest, SOARecordFromBufferNotTerminated) {
         malformed_packet
     );
 }
+
+TEST_F(DNSTest, UnknownQueryTypeAndClass) {
+    // The type and the class are read from the packet: values that are not among the
+    // named ones are kept as they are.
+    const uint8_t raw[] = {
+        0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x03, 'w', 'w', 'w', 0x00,
+        0xff, 0xfe,                      // type
+        0xff, 0xfd                       // class
+    };
+    const DNS dns(raw, sizeof(raw));
+    const DNS::queries_type queries = dns.queries();
+    ASSERT_EQ(1UL, queries.size());
+    EXPECT_EQ("www", queries.front().dname());
+    EXPECT_EQ(0xfffe, static_cast<uint16_t>(queries.front().query_type()));
+    EXPECT_EQ(0xfffd, static_cast<uint16_t>(queries.front().query_class()));
+}

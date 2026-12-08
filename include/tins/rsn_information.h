@@ -32,6 +32,7 @@
 #if !defined(TINS_RSN_INFORMATION) && defined(TINS_HAVE_DOT11)
 #define TINS_RSN_INFORMATION
 
+#include <tins/cxxstd.h>
 #include <stdint.h>
 #include <vector>
 #include <tins/macros.h>
@@ -49,7 +50,12 @@ public:
     /**
      * \brief Enum that represents the different cypher suites.
      */
-    enum CypherSuites {
+    enum CypherSuites
+    #if TINS_IS_CXX11
+        // The suite is read from the packet, so every 32-bit value has to be representable.
+        : uint32_t
+    #endif // TINS_IS_CXX11
+    {
         WEP_40          = 0x01ac0f00,
         TKIP            = 0x02ac0f00,
         CCMP            = 0x04ac0f00,
@@ -66,7 +72,12 @@ public:
     /**
      * \brief Enum that represents the different akm suites.
      */
-    enum AKMSuites {
+    enum AKMSuites
+    #if TINS_IS_CXX11
+        // The suite is read from the packet, so every 32-bit value has to be representable.
+        : uint32_t
+    #endif // TINS_IS_CXX11
+    {
         EAP                 = 0x01ac0f00,
         PSK                 = 0x02ac0f00,
         EAP_FT              = 0x03ac0f00,

@@ -282,3 +282,21 @@ TEST_F(PPPoETest, RelaySessionIDFromBuffer) {
     EXPECT_EQ("abc", service_name_only.service_name());
     EXPECT_THROW(service_name_only.relay_session_id(), option_not_found);
 }
+
+TEST_F(PPPoETest, UnknownTagTypeFromBuffer) {
+    // The tag type is read from the packet: a value that is not among the named ones
+    // (here with all the bits set) is kept as it is.
+    const uint8_t buffer[] = {
+        0x11, 0x09, 0x00, 0x00, 0x00, 0x06,
+        0xff, 0xff, 0x00, 0x02, 0x01, 0x02
+    };
+    PPPoE pdu(buffer, sizeof(buffer));
+    ASSERT_EQ(1UL, pdu.tags().size());
+    EXPECT_EQ(0xffff, static_cast<uint16_t>(pdu.tags().front().option()));
+    EXPECT_EQ(2UL, pdu.tags().front().data_size());
+    EXPECT_THROW(pdu.service_name(), option_not_found);
+    EXPECT_EQ(
+        PDU::serialization_type(buffer, buffer + sizeof(buffer)),
+        pdu.serialize()
+    );
+}

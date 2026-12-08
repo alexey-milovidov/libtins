@@ -479,4 +479,25 @@ TEST_F(Dot11BeaconTest, RemoveOption) {
     EXPECT_EQ(old_buffer, new_buffer);
 }
 
+TEST_F(Dot11BeaconTest, RSNInformationUnknownSuites) {
+    // The suites are read from the packet: values that are not among the named ones
+    // (here with the high bits set) are kept as they are.
+    const uint8_t buffer[] = {
+        0x01, 0x00,                      // version
+        0xff, 0xff, 0xff, 0xff,          // group suite
+        0x01, 0x00,                      // one pairwise suite
+        0xfe, 0xfe, 0xfe, 0xfe,
+        0x01, 0x00,                      // one AKM suite
+        0xfd, 0xfd, 0xfd, 0xfd,
+        0x00, 0x00                       // capabilities
+    };
+    const RSNInformation rsn(buffer, sizeof(buffer));
+    EXPECT_EQ(0xffffffffU, static_cast<uint32_t>(rsn.group_suite()));
+    ASSERT_EQ(1UL, rsn.pairwise_cyphers().size());
+    EXPECT_EQ(0xfefefefeU, static_cast<uint32_t>(rsn.pairwise_cyphers().front()));
+    ASSERT_EQ(1UL, rsn.akm_cyphers().size());
+    EXPECT_EQ(0xfdfdfdfdU, static_cast<uint32_t>(rsn.akm_cyphers().front()));
+    EXPECT_EQ(PDU::serialization_type(buffer, buffer + sizeof(buffer)), rsn.serialize());
+}
+
 #endif // TINS_HAVE_DOT11

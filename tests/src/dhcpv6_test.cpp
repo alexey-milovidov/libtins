@@ -348,3 +348,12 @@ TEST_F(DHCPv6Test, RemoveOption) {
     PDU::serialization_type new_buffer = dhcp.serialize();
     EXPECT_EQ(old_buffer, new_buffer);
 }
+
+TEST_F(DHCPv6Test, UnknownMessageType) {
+    // The message type is read from the packet: a value that is not among the named ones
+    // is kept as it is.
+    const uint8_t buffer[] = { 200, 0x01, 0x02, 0x03 };
+    const DHCPv6 dhcp(buffer, sizeof(buffer));
+    EXPECT_EQ(200, static_cast<uint8_t>(dhcp.msg_type()));
+    EXPECT_EQ(0x010203U, dhcp.transaction_id());
+}

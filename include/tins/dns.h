@@ -30,6 +30,7 @@
 #ifndef TINS_DNS_H
 #define TINS_DNS_H
 
+#include <tins/cxxstd.h>
 #include <stdint.h>
 #include <vector>
 #include <cstring>
@@ -100,7 +101,12 @@ public:
     /**
      * \brief Query types enum.
      */
-    enum QueryType {
+    enum QueryType
+    #if TINS_IS_CXX11
+        // The type is read from the packet, so every 16-bit value has to be representable.
+        : uint16_t
+    #endif // TINS_IS_CXX11
+    {
         A = 1,
         NS,
         MD,
@@ -155,7 +161,12 @@ public:
         CERT = CERTIFICATE
     };
     
-    enum QueryClass {
+    enum QueryClass
+    #if TINS_IS_CXX11
+        // The class is read from the packet, so every 16-bit value has to be representable.
+        : uint16_t
+    #endif // TINS_IS_CXX11
+    {
         INTERNET = 1,
         CHAOS    = 3,
         HESIOD   = 4,

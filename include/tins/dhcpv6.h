@@ -30,6 +30,7 @@
 #ifndef TINS_DHCPV6_H
 #define TINS_DHCPV6_H
 
+#include <tins/cxxstd.h>
 #include <cstring>
 #include <tins/pdu.h>
 #include <tins/macros.h>
@@ -59,7 +60,12 @@ public:
     /**
      * The message types.
      */
-    enum MessageType {
+    enum MessageType
+    #if TINS_IS_CXX11
+        // The message type is read from the packet, so every 8-bit value has to be representable.
+        : uint8_t
+    #endif // TINS_IS_CXX11
+    {
         SOLICIT = 1,
         ADVERTISE,
         REQUEST,
