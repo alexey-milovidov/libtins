@@ -264,3 +264,21 @@ TEST_F(PPPoETest, SpoofedOptions) {
     EXPECT_EQ(3U, pdu.tags().size());
     EXPECT_EQ(pdu.serialize().size(), pdu.size());
 }
+
+TEST_F(PPPoETest, RelaySessionIDFromBuffer) {
+    // A Service-Name tag (0x0101) and a Relay-Session-Id tag (0x0110): two different tags.
+    const uint8_t buffer[] = {
+        0x11, 0x09, 0x00, 0x00, 0x00, 0x0d,
+        0x01, 0x01, 0x00, 0x03, 'a', 'b', 'c',
+        0x01, 0x10, 0x00, 0x02, 0xab, 0xcd
+    };
+    const PPPoE pdu(buffer, sizeof(buffer));
+    EXPECT_EQ("abc", pdu.service_name());
+    const uint8_t expected[] = { 0xab, 0xcd };
+    EXPECT_EQ(byte_array(expected, expected + sizeof(expected)), pdu.relay_session_id());
+
+    // The Service-Name tag alone is not a Relay-Session-Id tag.
+    const PPPoE service_name_only(buffer, 6 + 7);
+    EXPECT_EQ("abc", service_name_only.service_name());
+    EXPECT_THROW(service_name_only.relay_session_id(), option_not_found);
+}
